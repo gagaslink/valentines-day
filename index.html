@@ -19,10 +19,36 @@ body{
   transition:background 1s ease;
 }
 
-/* BACKGROUND PULSE */
-.pulse-bg{
-  animation:pulse 1.8s infinite alternate;
+/* Tap-to-start overlay */
+#startOverlay{
+  position:fixed;
+  inset:0;
+  display:grid;
+  place-items:center;
+  background:rgba(255,209,220,.92);
+  z-index:99999;
+  text-align:center;
+  padding:24px;
 }
+#startOverlay button{
+  border:0;
+  border-radius:999px;
+  padding:14px 18px;
+  font-size:18px;
+  cursor:pointer;
+  background:#ff2d6f;
+  color:white;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);
+}
+#startOverlay p{
+  margin:0 0 14px;
+  font-weight:800;
+  font-size:20px;
+  color:#b3002d;
+}
+
+/* BACKGROUND PULSE */
+.pulse-bg{ animation:pulse 1.8s infinite alternate; }
 @keyframes pulse{
   from{background:#ffd1dc;}
   to{background:#ff9ec4;}
@@ -36,7 +62,6 @@ body{
   animation: rise linear forwards;
   white-space:nowrap;
 }
-
 @keyframes rise{
   0%{transform:translateY(0);opacity:0;}
   10%{opacity:1;}
@@ -44,7 +69,6 @@ body{
   100%{transform:translateY(-120vh);opacity:0;}
 }
 
-/* CARD */
 .card{
   background:white;
   padding:25px;
@@ -61,7 +85,6 @@ body{
   border-radius:15px;
 }
 
-/* BUTTONS */
 button{
   padding:12px 18px;
   border-radius:999px;
@@ -73,7 +96,6 @@ button{
 .primary{background:#ff2d6f;color:white}
 .secondary{background:white}
 
-/* CONFETTI */
 .confetti{
   position:fixed;
   top:-10px;
@@ -86,7 +108,6 @@ button{
   to{ transform: translateY(110vh) rotate(720deg); }
 }
 
-/* DRAMATIC DATE TEXT */
 .date-text{
   font-size:40px;
   font-weight:900;
@@ -103,17 +124,24 @@ button{
 
 <body>
 
+<!-- Tap-to-start overlay (required for GitHub autoplay rules) -->
+<div id="startOverlay">
+  <div>
+    <p>Tap once to start the music + video 💖</p>
+    <button id="startBtn">Start 💗</button>
+  </div>
+</div>
+
 <main class="card">
-<h1 id="title">Will you be my Valentine? 🌹</h1>
-<div id="stage"></div>
+  <h1 id="title">Will you be my Valentine? 🌹</h1>
+  <div id="stage"></div>
 
-<button id="musicBtn">🔊</button><br><br>
+  <button id="musicBtn">🔊</button><br><br>
 
-<button class="primary" id="yesBtn">Si 💖</button>
-<button class="secondary" id="noBtn">No</button>
+  <button class="primary" id="yesBtn">Si 💖</button>
+  <button class="secondary" id="noBtn">No</button>
 </main>
 
-<!-- PUT YOUR MP3 FILE IN SAME FOLDER -->
 <audio id="bgMusic" src="future-husband.mp3" preload="auto" loop></audio>
 
 <script>
@@ -131,10 +159,15 @@ const stage=document.getElementById("stage");
 const title=document.getElementById("title");
 const music=document.getElementById("bgMusic");
 
+const startOverlay=document.getElementById("startOverlay");
+const startBtn=document.getElementById("startBtn");
+const musicBtn=document.getElementById("musicBtn");
+
 let noCount=0;
 let lastLeft=-100;
+let currentVideoEl=null;
 
-/* CLEAN FLOAT SPAWN (NO CLUMPING) */
+/* FLOATS (no clumping) */
 function spawnFloat(){
   const el=document.createElement("div");
   el.className="float";
@@ -144,7 +177,7 @@ function spawnFloat(){
     el.style.fontSize=(18+Math.random()*20)+"px";
   }else{
     el.textContent="ETTORE ❤️ PAMELA";
-    el.style.fontWeight="700";
+    el.style.fontWeight="800";
     el.style.color="#b3002d";
     el.style.fontSize="18px";
   }
@@ -200,8 +233,16 @@ function heartExplosion(){
 }
 
 /* MEDIA */
-function showImage(src){
+function clearStage(){
+  if(currentVideoEl){
+    try{ currentVideoEl.pause(); }catch(e){}
+    currentVideoEl=null;
+  }
   stage.innerHTML="";
+}
+
+function showImage(src){
+  clearStage();
   const img=document.createElement("img");
   img.className="media";
   img.src=src;
@@ -209,58 +250,73 @@ function showImage(src){
 }
 
 function showVideo(src){
-  stage.innerHTML="";
+  clearStage();
   const v=document.createElement("video");
   v.className="media";
   v.src=src;
+  v.preload="auto";
   v.autoplay=true;
-  v.muted=true;
+  v.muted=true;        // REQUIRED for autoplay
   v.loop=true;
   v.playsInline=true;
   v.controls=true;
   stage.appendChild(v);
+  currentVideoEl=v;
+
+  // Try play (helps after user gesture)
+  v.play().catch(()=>{});
 }
 
-/* MUSIC */
-document.getElementById("musicBtn").onclick=()=>{
+/* MUSIC TOGGLE */
+musicBtn.onclick=()=>{
   if(music.paused){
     music.volume=0.8;
-    music.play();
+    music.play().catch(()=>{});
   } else {
     music.pause();
   }
 };
 
-/* YES FLOW */
+/* USER GESTURE UNLOCK (GitHub autoplay rules) */
+startBtn.onclick=()=>{
+  startOverlay.style.display="none";
+
+  // Start video + music after user tap
+  showVideo(FILES.video1);
+
+  music.volume=0.8;
+  music.play().catch(()=>{});
+
+  // Update icon if playing
+  setTimeout(()=>{
+    musicBtn.textContent = music.paused ? "🔊" : "🔇";
+  },200);
+};
+
+/* YES */
 document.getElementById("yesBtn").onclick=()=>{
-  music.play();
+  music.play().catch(()=>{});
   title.innerHTML="YAYYYYY 💖<br><span class='date-text'>IT'S A DATE!!! 💗💗💗</span>";
   showImage(FILES.image3);
-
   document.body.classList.add("pulse-bg");
-
   confettiBurst();
   setTimeout(()=>confettiBurst(200),700);
   setTimeout(()=>confettiBurst(150),1400);
-
   heartExplosion();
 };
 
-/* NO FLOW */
+/* NO */
 document.getElementById("noBtn").onclick=()=>{
   noCount++;
-
   if(noCount===1){ title.textContent="R U SURE???"; showImage(FILES.image2); return;}
   if(noCount===2){ title.textContent="U MIGHT REGRET IT?"; showImage(FILES.image5); return;}
   if(noCount===3){ title.textContent="YOU KNOW YOU LOVE MY NOSEY AND…"; showImage(FILES.image6); return;}
   if(noCount===4){ title.textContent="MY FOOTSIES."; showVideo(FILES.video2); return;}
-
   title.textContent="INVALID COGLIONE! TRY AGAIN 🔪";
   showImage(FILES.image1);
 };
 
-/* START */
-showVideo(FILES.video1);
+/* Don’t autoplay here — GitHub needs user tap. */
 </script>
 
 </body>
